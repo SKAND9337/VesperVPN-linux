@@ -1,0 +1,83 @@
+window.vesper {
+  --bg: #030304;
+  --rail: #0b0b0d;
+  --panel: #131316;
+  --hover: #202024;
+  --line: rgba(255,255,255,0.105);
+  --edge: rgba(255,255,255,0.23);
+  --ink: #fafafb;
+  --quiet: #a1a1aa;
+  --glow: rgba(210,211,244,0.075);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 17px;
+}
+window.vesper.light {
+  --bg: #fff;
+  --rail: #f7f7f9;
+  --panel: #f3f3f6;
+  --hover: #e8e8ec;
+  --line: rgba(0,0,0,0.10);
+  --edge: rgba(0,0,0,0.24);
+  --ink: #111114;
+  --quiet: #5e5e68;
+  --glow: rgba(35,35,60,0.055);
+  background-color: #fff;
+  color: #111114;
+}
+/* Give content its own foreground, independent of the system GTK theme.
+   Labels and symbolic icons inside controls follow the control state. */
+.vesper .canvas, .vesper .rail, .vesper .card, .vesper .badge,
+.vesper .heading, .vesper .hero, .vesper .brand, .vesper .strong,
+.vesper .number, .vesper entry text { color: var(--ink); }
+.vesper button label, .vesper button image, .vesper button spinner { color: inherit; }
+.vesper entry placeholder, .vesper entry image { color: var(--quiet); }
+.vesper entry selection, .vesper label selection { background: var(--ink); color: var(--bg); }
+.vesper .canvas { background: radial-gradient(ellipse at 50% 42%, var(--glow), transparent 62%); }
+.vesper .rail { background: var(--rail); border-right: 1px solid var(--line); padding: 28px 15px 21px; }
+.vesper .brand { letter-spacing: 4.1px; font-size: 18px; font-weight: 700; }
+.vesper .heading { font-size: 28px; font-weight: 600; letter-spacing: -0.6px; }
+.vesper .hero { font-size: 36px; font-weight: 600; letter-spacing: -1px; }
+.vesper .strong { font-weight: 600; font-size: 18px; }
+.vesper .muted, .vesper .caption, .vesper .small, .vesper button label.small { color: var(--quiet); }
+.vesper .small { font-size: 15px; }
+.vesper .caption, .vesper .power-label { font-size: 13px; font-weight: 600; letter-spacing: 1.7px; }
+.vesper .number { font-family: "JetBrains Mono", monospace; font-size: 16px; font-weight: 500; }
+.vesper .country { font-family: "Noto Color Emoji"; font-size: 25px; }
+.vesper button {
+  background: transparent; border: 1px solid transparent; border-radius: 15px;
+  color: var(--ink); box-shadow: none; text-shadow: none; padding: 12px 15px;
+  min-height: 25px; min-width: 23px; font-weight: 500;
+  transition: background-color 160ms ease, box-shadow 250ms ease;
+}
+.vesper button.nav { color: var(--quiet); padding: 13px 14px; }
+.vesper button.nav.selected { background: var(--hover); border-color: var(--line); color: var(--ink); }
+.vesper .card, .vesper button.card, .vesper .segments, .vesper entry {
+  border: 1px solid var(--line); background: var(--panel); border-radius: 21px; padding: 18px 21px;
+}
+.vesper entry { color: var(--ink); padding: 13px 17px; }
+.vesper button.tool { border: 1px solid var(--line); background: var(--rail); }
+.vesper button.refresh { padding: 8px; border-radius: 50%; }
+.vesper .segments { border-radius: 46px; padding: 5px; }
+.vesper .segments button { border-radius: 46px; padding: 8px 12px; color: var(--quiet); }
+.vesper button:hover { background-color: var(--hover); color: var(--ink); }
+.vesper button:focus-visible, .vesper entry:focus-within { outline: 2px solid var(--quiet); outline-offset: 2px; }
+.vesper button:disabled { opacity: 0.72; }
+.vesper .segments button.selected { background: var(--ink); color: var(--bg); }
+.vesper button.orb {
+  min-width: 209px; min-height: 209px; padding: 0; border-radius: 50%; border: 1px solid var(--edge);
+  background: linear-gradient(150deg, var(--hover), var(--rail));
+  box-shadow: inset 0 0 0 6px var(--rail), inset 0 0 0 7px var(--line),
+              0 0 0 15px var(--glow), 0 0 0 16px var(--line), 0 14px 41px var(--glow);
+}
+.vesper button.orb:hover { border-color: var(--ink); }
+.vesper button.orb.live { background: var(--ink); color: var(--bg); box-shadow: 0 0 0 14px var(--line), 0 0 69px var(--edge); }
+.vesper button.orb:active { opacity: 0.82; }
+.vesper .badge { border-radius: 23px; background: var(--panel); border: 1px solid var(--line); padding: 7px 14px; font-size: 15px; }
+.vesper .badge.live { background: var(--ink); color: var(--bg); }
+.vesper .stats { padding: 20px 0; }
+.vesper .divider { border-left: 1px solid var(--line); }
+.vesper .notice { font-size: 15px; color: var(--quiet); }
+.vesper .notice.warning { color: var(--ink); }
+.vesper .location.selected { border-color: var(--edge); background: var(--hover); }

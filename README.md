@@ -1,68 +1,107 @@
 <p align="center">
-  <img src="./logo.png" alt="Vesper Logo" width="160" />
+  <img src="app/assets/branding/vesper_shield.png" width="90" alt="Vesper shield">
 </p>
 
-<h1 align="center">Vesper — Privacy-First VPN &amp; Encrypted DNS</h1>
+<h1 align="center">Vesper VPN for Linux</h1>
 
-<p align="center">
-  <strong>Zero-cost, cryptographically verified VPN tunneling and standalone Rust DNS Shield for Android &amp; Windows.</strong>
-</p>
+<p align="center">A GTK 4 desktop client for Vesper’s signed server directory, powered by sing-box.</p>
 
----
+This independent Linux fork of [Vesper](https://github.com/HM-dev3/Vesper)
+was built and tested on CachyOS. Run a system-wide VPN using a gVisor TUN
+interface or use a local HTTP/SOCKS5 proxy for individual apps.
 
-<p align="center">
-  <a href="https://buymeacoffee.com/Lite.Wallpaper">
-    <img src=".github/support-banner.svg" alt="Buy me a coffee - support this project" width="900" />
-  </a>
-  <br />
-  
-</p>
+- Pick a country or let **Automatic** choose a low-latency server.
+- See the selected city, country, protocol and server address on Home.
+- Track session time and live VPN transfer rates in Mbps or MB/s.
+- Choose Obsidian or Studio White and optionally remember your last location.
 
----
+**Privacy:** Vesper uses public exit servers. A signed directory confirms where
+the list came from. It cannot guarantee the behavior of the servers. Use HTTPS.
+There is **no kill switch**. If the tunnel stops, normal connectivity may resume.
 
-## What is Vesper?
+## Run on CachyOS or Arch Linux
 
-**Vesper** eliminates paid server infrastructure and opaque proxy lists. It pairs an automated, Ed25519-signed node verification pipeline with **Cloudflare WARP**, **Double-Hop** routing, **Bring-Your-Own-Server (BYOS)** support, and a standalone pure-Rust **DNS Shield**—all wrapped in a monochrome Obsidian & Studio White Liquid-Glass interface.
+Install the desktop dependencies and a sing-box build that includes
+`with_gvisor` and `with_clash_api`. This client was developed with sing-box
+1.14.11, GTK 4.16+ and libadwaita 1.4+.
 
----
+```sh
+sudo pacman -S --needed git gtk4 libadwaita python-gobject python-cryptography polkit util-linux curl noto-fonts-emoji
+sing-box version
+```
 
-## Key Capabilities
+If `sing-box` is missing, install it using the
+[sing-box installation guide](https://sing-box.sagernet.org/installation/).
+The client expects the executable at `/usr/bin/sing-box`.
 
-- **Verified, Zero-MITM Node Directory**
-  - Automated pipeline ingests public feeds, runs real `sing-box` verification with a 2 MiB single-stream throughput gate, rolling uptime history, exit-IP checks, two-node per-city diversity, GeoIP bucketing and **Ed25519** signatures. Stale mirrors can never downgrade a newer signed directory.
-- **Adaptive Hyper-Race Tunneling (`sing-box` / `libbox`)**
-  - **Zero-config race:** one sing-box instance races Cloudflare WARP, Hysteria2/TUIC, non-raw VLESS Reality and record-fragmented TLS over pinned loopback probes, with a 200 ms tie-break and per-network sticky winner memory — connects in about a second.
-  - **Manual locations:** up to 4 protocol-diverse nodes per country, ordered by learned class, plus single-shot 64 KiB readiness and local DNS pre-resolution.
-  - **Cloudflare WARP:** Automatic X25519 WireGuard + ECDSA P-256 enrollment with endpoint failover.
-  - **Double-Hop:** Chain WARP as a detour with any exit node for extra privacy.
-  - **BYOS Private Vault:** Import `VLESS/Reality`, `Hysteria2`, `TUIC`, `Shadowsocks`, `Trojan`, `WireGuard`, and `MASQUE` via URI, clipboard, or QR code—stored in an encrypted SQLite vault.
-- **3-Second Auto-Heal** — in-tunnel stall detection and parallel hot-swap to a diverse node without restarting the TUN.
-- **Diagnostics & Control** — one-tap protocol diagnostics (VLESS Reality gRPC/WS, Vision + Fragment, Hysteria2, Trojan/VLESS TLS+WS, WARP), Gaming mode with low-latency Wi-Fi lock, and a 2-toggle per-app Wi-Fi / Mobile Data firewall.
-- **Signed Update Gate** — Ed25519-signed 7-day update manifest, in-app update banner and local notification on Android and Windows.
-- **Standalone Rust DNS Shield (`dns_core`)**
-  - Encrypted **DoQ (RFC 9250)**, **DoH**, and **DoT** with 16-shard SWR LRU caching, HaGeZi blocklist filtering, custom Allow/Block overrides, **Gaming Mode**, and a 500-event live query feed.
-- **Platform-Native Security**
-  - **Android:** Dedicated `:vpn` `VpnService`, Android Keystore AES-256-GCM sealing, per-app split tunneling, Always-On support, and Quick Settings tile.
-  - **Windows:** Windows Filtering Platform (WFP) kill switch, crash-safe proxy recovery journal, UAC elevation handoff, and system tray integration.
+```sh
+git clone https://github.com/SKAND9337/VesperVPN-linux.git
+cd VesperVPN-linux
+./linux/client.py
+```
 
----
+Launch the client as your regular desktop user. Keep the repository together
+so it can find its fonts, shield and directory verification key.
 
-## Architecture
+## Connect
 
-- **UI:** Flutter (Monochrome Liquid-Glass, English)
-- **Core & DNS Engine:** Rust (`vpn_core`, `dns_core`, `flutter_rust_bridge`, `quinn`, `rustls`, `ed25519-dalek`, `rusqlite`)
-- **Tunnel Runtime:** `sing-box` / `libbox`
+1. Wait for directory verification. Choose **Automatic** or open **Locations**
+   to select a country. Automatic measures latency through candidate servers
+   using Google's connectivity endpoint. The fastest download may come from
+   a different location.
+2. Select a mode and press the power button.
+3. Press the power button again or close the window to disconnect.
 
----
+| Mode | Requirements and behavior |
+| --- | --- |
+| System VPN | Requires a Polkit agent, `/dev/net/tun` and systemd-resolved. One authorization starts a supervisor that sets up DNS on `vesper0` and runs sing-box as your user with NET_ADMIN. |
+| Local proxy | No admin access required. Configure each app for HTTP or SOCKS5 with remote DNS at `127.0.0.1:10808`. Other apps keep their normal routes. |
 
-## Support the Project
+Home reads the selected server from sing-box’s authenticated loopback API.
+The server address can differ from the public exit IP. The status reflects
+engine startup and DNS setup. Verify your public IP, DNS and IPv6 behavior
+before relying on the connection.
 
-This project is free and open source, built and maintained independently. If it saves you time or you simply enjoy it, you can support its development with a coffee. Every contribution, big or small, directly funds new features, testing and maintenance.
+**Customize** stores preferences in `~/.config/vesper-linux/desktop.json`
+or under `$XDG_CONFIG_HOME`. **Activity** keeps the last 40 events in memory.
 
-<p align="center">
-  <a href="https://buymeacoffee.com/Lite.Wallpaper">
-    <img src=".github/support-banner.svg" alt="Buy me a coffee - support this project" width="900" />
-  </a>
-</p>
+## Server lists
 
-**Thank you very much to everyone who supports this work, shares it, reports issues or leaves a star. You make it possible.**
+The client checks Ed25519 signatures against the upstream public key and
+tries up to four mirrors. If none returns a fresh directory, you can explicitly
+choose a signed list less than 24 hours past expiry. Those servers may have
+changed. Use **Refresh** to check again.
+
+The client skips hostname endpoints, insecure TLS configurations and
+unsupported transports. It uses the system sing-box installation and does
+not pin its binary hash. WARP enrollment and standalone DNS Shield are
+outside the current Linux feature set.
+
+## Testing and troubleshooting
+
+Run offline tests from the repository root.
+
+```sh
+python3 -B -m unittest discover -s linux -v
+```
+
+The bundled directory is a signed test fixture. The window test runs when a
+GTK display is available. Tests do not change routes or connect to servers.
+
+For live troubleshooting, start disconnected. Both tools make network requests.
+
+- `./linux/diagnose.sh` compares HTTPS, DNS and routing before and during a
+  VPN session. It uses NetworkManager's `nmcli` to check for other VPN profiles.
+- `./linux/probe.py` compares a local proxy with an isolated tunnel to the
+  same server. It requests authorization and temporarily routes only
+  `1.1.1.1` through the test interface.
+
+## Credits and license
+
+Based on [HM-dev3/Vesper](https://github.com/HM-dev3/Vesper), which maintains
+the server directory. This repository contains the Linux desktop client.
+The [MIT license](LICENSE) retains the original copyright notice.
+[Space Grotesk](app/assets/fonts/OFL-SpaceGrotesk.txt) and
+[JetBrains Mono](app/assets/fonts/OFL-JetBrainsMono.txt) are distributed under
+the SIL Open Font License. [sing-box](https://github.com/SagerNet/sing-box)
+is installed separately.
