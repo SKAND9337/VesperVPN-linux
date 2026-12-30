@@ -29,6 +29,7 @@ There is **no kill switch**. If the tunnel stops, normal connectivity may resume
 
 Choose **GUI** for the desktop app, **CLI** for the `vspr` terminal command, or install both to manage the same connection. The CLI works without a display or GTK. These instructions cover [Vesper 1.1.0](https://github.com/SKAND9337/VesperVPN-linux/releases/tag/v1.1.0).
 
+**Core package is required by both the desktop app and the CLI, so make sure to get that alongside your prefered package**
 | Distribution | Architecture | GUI | CLI |
 | --- | --- | --- | --- |
 | [Ubuntu 24.04 LTS](#ubuntu-2404-lts) | amd64 | Core + desktop DEBs | Core + CLI DEBs |
