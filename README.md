@@ -36,7 +36,7 @@ Choose **GUI** for the desktop app, **CLI** for the `vspr` terminal command, or 
 | [Fedora 44](#fedora-44) | x86_64 | Native RPMs |
 | [Arch Linux and CachyOS](#arch-linux-and-cachyos) | x86_64 | Prerequisites for the universal downloads |
 
-Run `uname -m` to check your CPU. `x86_64` and `amd64` both mean 64-bit Intel or AMD. The DEBs (`all`), RPMs (`noarch`) and Python CLI archive contain architecture-independent Vesper code. They still need compatible host dependencies. The portable desktop builds are x86_64 only. ARM installations have not been tested.
+Run `uname -m` to check your CPU. ARM installations have not been tested.
 
 1. Download the files for your distribution below into the same folder. Open a terminal there. If upgrading, disconnect and close the old app first.
 2. Download [SHA256SUMS](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/SHA256SUMS) and run `sha256sum -c SHA256SUMS --ignore-missing`. Check that every Vesper file you downloaded says `OK`.
@@ -44,9 +44,9 @@ Run `uname -m` to check your CPU. `x86_64` and `amd64` both mean 64-bit Intel or
 
 ### Universal Linux Installation
 
-**The AppImage and portable tarballs work across compatible Linux distributions**, including Ubuntu, Debian, Fedora, Arch Linux and CachyOS. Each includes the Vesper core. The desktop builds also include the GTK runtime.
+**The AppImage and portable tarballs work across compatible Linux distributions**, including Ubuntu, Debian, Fedora, Arch Linux and NixOS. Each includes the Vesper core. The desktop builds also include the GTK runtime.
 
-All three downloads use the host’s `/usr/bin/sing-box` and a systemd user session. If sing-box is missing, follow the prerequisite step for your distribution below, then return here. Choose one desktop format and add the CLI if you want terminal control.
+All three downloads use the host’s `/usr/bin/sing-box` and a systemd user session. If `sing-box` is missing, follow the prerequisite step for your distribution mentioned below, then return here. Choose one desktop format and add the CLI if you want terminal control.
 
 #### AppImage (GUI, x86_64)
 
@@ -88,7 +88,7 @@ If your shell doesn't already include `~/.local/bin` on its PATH, add the export
 
 #### Ubuntu 24.04 LTS
 
-Install [sing-box for amd64](https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box_1.14.12_linux_amd64.deb) if you don't already have a compatible 1.14.x build. Download the [core DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core_1.1.0_all.deb) once for either client.
+Install [sing-box for amd64](https://github.com/SagerNet/sing-box/releases/) if you don't already have a compatible 1.14.x build. Download the [core DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core_1.1.0_all.deb) once for either client.
 
 ```sh
 sudo apt install --no-install-recommends ./sing-box_1.14.12_linux_amd64.deb
@@ -110,7 +110,7 @@ vspr doctor
 
 #### Debian 13
 
-Install [sing-box for amd64](https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box_1.14.12_linux_amd64.deb) if needed. Download the [core DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core_1.1.0_all.deb) for either client.
+Install [sing-box for amd64](https://github.com/SagerNet/sing-box/releases/) if needed. Download the [core DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core_1.1.0_all.deb) for either client.
 
 ```sh
 sudo apt install --no-install-recommends ./sing-box_1.14.12_linux_amd64.deb
@@ -132,7 +132,7 @@ vspr doctor
 
 #### Fedora 44
 
-Install [sing-box for x86_64](https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box_1.14.12_linux_x86_64.rpm) if needed. Download the [core RPM](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core-1.1.0-1.noarch.rpm) for either client.
+Install [sing-box for x86_64](https://github.com/SagerNet/sing-box/releases/download/) if needed. Download the [core RPM](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core-1.1.0-1.noarch.rpm) for either client.
 
 ```sh
 sudo dnf install --setopt=install_weak_deps=False ./sing-box_1.14.12_linux_x86_64.rpm
@@ -168,7 +168,7 @@ sudo pacman -S --needed python python-cryptography
 
 Then follow [Universal Linux Installation](#universal-linux-installation) for the AppImage, desktop tarball or CLI tarball.
 
-### Start your first connection
+### How to use
 
 - **GUI** · Open **Vesper VPN**, choose **System VPN**, select **Automatic** or a country, then press the power button and authorize the connection.
 - **CLI** · Run `vspr connect`, authorize the connection and check `vspr status`. For a specific country, use a command such as `vspr connect de`.
@@ -176,23 +176,22 @@ Then follow [Universal Linux Installation](#universal-linux-installation) for th
 
 Closing the window or terminal leaves the session running. Press the power button again or use `vspr disconnect` to stop it.
 
-## CLI commands
+## CLI Commands
 
 ```sh
 vspr --version
 vspr doctor
 vspr refresh                    # fetch and verify without saving credentials
-vspr locations
-vspr connect                    # automatic system VPN
+vspr locations                  # displays all available servers
+vspr connect                    # automatic system VPN, selects best server
 vspr status
-vspr relocate                   # compare servers before switching
+vspr relocate                   # check for best server again, allows reconnecting
 vspr reconnect                  # same location and mode
-vspr disconnect
-vspr connect de                 # or vspr connect Germany
-vspr disconnect
+vspr connect de                 # also possible: vspr connect Germany
 vspr connect --proxy            # HTTP and SOCKS5 on 127.0.0.1:10808
 vspr disconnect
 ```
+**IMPORTANT: If it says `Signed directory expired...`, that's an [upstream](https://github.com/HM-dev3/Vesper) sign expiry, simply add the `--allow-expired` flag while using vspr commands, such as `vspr connect --allow-expired` or `vspr locations --allow-expired`.**
 
 The first interactive command checks your setup. Only failed checks appear.
 If there are warnings, press **y** to continue or **Enter** to cancel. A custom
