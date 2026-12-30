@@ -25,54 +25,137 @@ individual apps. The CLI works without GTK or a display.
 the list came from. It cannot guarantee the behavior of the servers. Use HTTPS.
 There is **no kill switch**. If the tunnel stops, normal connectivity may resume.
 
-## Desktop installation
+## Installation Process
 
-Release packages target Fedora 44, Debian 13, and Ubuntu 24.04 LTS. Native
-desktop packages use the distribution's GTK and Python. The x86-64 AppImage and tarball
-include the desktop runtime. All formats use the host's sing-box CLI.
+Choose **GUI** for the desktop app, **CLI** for the `vspr` terminal command, or install both to manage the same connection. The CLI works without a display or GTK. These instructions cover [Vesper 1.1.0](https://github.com/SKAND9337/VesperVPN-linux/releases/tag/v1.1.0).
 
-1. Install the **sing-box CLI** (1.14.x with gVisor and Clash API) from the
-   [official DEB/RPM repository](https://sing-box.sagernet.org/en/docs/installation/package-manager/).
-   Check it with `/usr/bin/sing-box version`.
-2. Download your format from [Releases](https://github.com/SKAND9337/VesperVPN-linux/releases).
-   Run the matching command from the download directory.
+| Distribution | Architecture | GUI | CLI |
+| --- | --- | --- | --- |
+| [Ubuntu 24.04 LTS](#ubuntu-2404-lts) | amd64 | Core + desktop DEBs | Core + CLI DEBs |
+| [Debian 13](#debian-13) | amd64 | Core + desktop DEBs | Core + CLI DEBs |
+| [Fedora 44](#fedora-44) | x86_64 | Core + desktop RPMs | Core + CLI RPMs |
+| [Arch Linux](#arch-linux-and-cachyos) / [CachyOS](#arch-linux-and-cachyos) | x86_64 | AppImage or desktop tarball | CLI tarball |
 
-| Format | Install or launch |
-| --- | --- |
-| Debian / Ubuntu | `sudo apt install ./vesper-core_*_all.deb ./vesper-vpn_*_all.deb` |
-| Fedora | `sudo dnf install ./vesper-core-*.noarch.rpm ./vesper-vpn-*.noarch.rpm` |
-| AppImage | `chmod +x ./vesper-vpn-*.AppImage && ./vesper-vpn-*.AppImage` |
-| Tarball | `tar -xf vesper-vpn-*-linux-x86_64.tar.gz && ./vesper-vpn-*-linux-x86_64/vesper-vpn` |
+Run `uname -m` to check your CPU. `x86_64` and `amd64` both mean 64-bit Intel or AMD. The DEBs (`all`), RPMs (`noarch`) and Python CLI archive contain architecture-independent Vesper code. They still need compatible host dependencies. The portable desktop builds are x86_64 only. ARM installations have not been tested.
 
-After installing a native package, open **Vesper VPN** in the applications menu
-or run `vesper-vpn` as your desktop user. System VPN mode needs an active
-systemd-resolved service integrated with the host resolver, a desktop Polkit
-agent, pkexec, util-linux and a TUN device. Check `resolvectl status` before
-connecting. Local proxy mode works without changing system DNS. On machines
-without FUSE, run the AppImage with `--appimage-extract-and-run`.
+1. Download the files for your distribution below into the same folder. Open a terminal there. If upgrading, disconnect and close the old app first.
+2. Download [SHA256SUMS](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/SHA256SUMS) and run `sha256sum -c SHA256SUMS --ignore-missing`. Check that every Vesper file you downloaded says `OK`.
+3. Install **sing-box** and your chosen client using the steps below. If you already have sing-box 1.14.x, omit the local sing-box filename from the APT or DNF command. Use a regular user account with a systemd user session. Only the package installation commands need `sudo`.
 
-## Terminal client (v1.1.0)
+### Ubuntu 24.04 LTS
 
-Install sing-box as above, then choose one option. Download the matching
-`vesper-core` alongside either native client. Both can be installed together.
+Install [sing-box for amd64](https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box_1.14.12_linux_amd64.deb) if you don't already have a compatible 1.14.x build. Download the [core DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core_1.1.0_all.deb) once for either client.
 
 ```sh
-# Debian 13 or Ubuntu 24.04
-sudo apt install ./vesper-core_1.1.0_all.deb ./vesper-cli_1.1.0_all.deb
-
-# Fedora 44
-sudo dnf install ./vesper-core-1.1.0-1.noarch.rpm ./vesper-cli-1.1.0-1.noarch.rpm
-
-# Arch, CachyOS or another systemd distribution with Python 3 and cryptography
-tar -xf vesper-cli-1.1.0-linux.tar.gz
-mkdir -p ~/.local/opt ~/.local/bin
-mv vesper-cli-1.1.0-linux ~/.local/opt/
-ln -s "$HOME/.local/opt/vesper-cli-1.1.0-linux/vspr" ~/.local/bin/vspr
+sudo apt update
+sudo apt install ./sing-box_1.14.12_linux_amd64.deb pkexec systemd-resolved
 ```
 
-Make sure `~/.local/bin` is on your PATH. On Arch, install `python-cryptography` and, for VPN mode, `polkit` and
-`util-linux`. Keep the extracted tree together. From source use `./linux/vspr`.
-Check release downloads with `sha256sum -c SHA256SUMS --ignore-missing`.
+**GUI** · Download the [desktop DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-vpn_1.1.0_all.deb), then run
+
+```sh
+sudo apt install ./vesper-core_1.1.0_all.deb ./vesper-vpn_1.1.0_all.deb
+vesper-vpn
+```
+
+**CLI** · Download the [CLI DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-cli_1.1.0_all.deb), then run
+
+```sh
+sudo apt install ./vesper-core_1.1.0_all.deb ./vesper-cli_1.1.0_all.deb
+vspr doctor
+```
+
+### Debian 13
+
+Install [sing-box for amd64](https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box_1.14.12_linux_amd64.deb) if needed. Download the [core DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core_1.1.0_all.deb) for either client. Debian may use a different DNS resolver. Review the proposed resolver changes before accepting the installation.
+
+```sh
+sudo apt update
+sudo apt install ./sing-box_1.14.12_linux_amd64.deb pkexec systemd-resolved
+```
+
+**GUI** · Download the [desktop DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-vpn_1.1.0_all.deb), then run
+
+```sh
+sudo apt install ./vesper-core_1.1.0_all.deb ./vesper-vpn_1.1.0_all.deb
+vesper-vpn
+```
+
+**CLI** · Download the [CLI DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-cli_1.1.0_all.deb), then run
+
+```sh
+sudo apt install ./vesper-core_1.1.0_all.deb ./vesper-cli_1.1.0_all.deb
+vspr doctor
+```
+
+### Fedora 44
+
+Install [sing-box for x86_64](https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box_1.14.12_linux_x86_64.rpm) if needed. Download the [core RPM](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core-1.1.0-1.noarch.rpm) for either client.
+
+```sh
+sudo dnf install ./sing-box_1.14.12_linux_x86_64.rpm polkit systemd-resolved util-linux
+```
+
+**GUI** · Download the [desktop RPM](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-vpn-1.1.0-1.noarch.rpm), then run
+
+```sh
+sudo dnf install ./vesper-core-1.1.0-1.noarch.rpm ./vesper-vpn-1.1.0-1.noarch.rpm
+vesper-vpn
+```
+
+**CLI** · Download the [CLI RPM](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-cli-1.1.0-1.noarch.rpm), then run
+
+```sh
+sudo dnf install ./vesper-core-1.1.0-1.noarch.rpm ./vesper-cli-1.1.0-1.noarch.rpm
+vspr doctor
+```
+
+### Arch Linux and CachyOS
+
+Both portable clients include the Vesper core. Install the host engine and VPN tools with pacman. Pacman resolves the individual runtime libraries automatically.
+
+```sh
+sudo pacman -S --needed sing-box polkit util-linux
+```
+
+**GUI** · Download the [x86_64 AppImage](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-vpn-1.1.0-linux-x86_64.AppImage), then run
+
+```sh
+chmod +x vesper-vpn-1.1.0-linux-x86_64.AppImage
+./vesper-vpn-1.1.0-linux-x86_64.AppImage
+```
+
+If FUSE is unavailable, add `--appimage-extract-and-run` to the launch command. Alternatively, download the [desktop tarball](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-vpn-1.1.0-linux-x86_64.tar.gz) and run
+
+```sh
+tar -xf vesper-vpn-1.1.0-linux-x86_64.tar.gz
+./vesper-vpn-1.1.0-linux-x86_64/vesper-vpn
+```
+
+**CLI** · Download the [CLI tarball](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-cli-1.1.0-linux.tar.gz). Keep its files together and link the launcher into your personal bin directory.
+
+```sh
+sudo pacman -S --needed python python-cryptography
+mkdir -p "$HOME/.local/opt" "$HOME/.local/bin"
+tar -xf vesper-cli-1.1.0-linux.tar.gz -C "$HOME/.local/opt"
+ln -s "$HOME/.local/opt/vesper-cli-1.1.0-linux/vspr" "$HOME/.local/bin/vspr"
+export PATH="$HOME/.local/bin:$PATH"
+vspr doctor
+```
+
+If your shell doesn't already include `~/.local/bin` on its PATH, add the export line to your shell startup file. If the link already exists, check `command -v vspr` before replacing it.
+
+### Start your first connection
+
+Check `/usr/bin/sing-box version` for `with_gvisor` and `with_clash_api`. System VPN mode needs `/dev/net/tun`, Polkit authorization and an active systemd-resolved service integrated with your host resolver. Check `resolvectl status` before connecting.
+
+- **GUI** · Open **Vesper VPN**, choose **System VPN**, select **Automatic** or a country, then press the power button and authorize the connection.
+- **CLI** · Run `vspr connect`, authorize the connection and check `vspr status`. For a specific country, use a command such as `vspr connect de`.
+- **Proxy only** · Choose **Local proxy** or run `vspr connect --proxy`. Configure individual applications to use HTTP or SOCKS5 at `127.0.0.1:10808`. This mode does not change system DNS.
+
+Closing the window or terminal leaves the session running. Press the power button again or use `vspr disconnect` to stop it.
+
+## CLI commands
 
 ```sh
 vspr --version
@@ -159,14 +242,10 @@ cd VesperVPN-linux
 Launch the client as your regular desktop user. Keep the repository together
 so it can find its fonts, shield and directory verification key.
 
-## Connect
+## Connection modes
 
-1. Wait for directory verification. Choose **Automatic** or open **Locations**
-   to select a country. Automatic measures latency through candidate servers
-   using Google's connectivity endpoint. The fastest download may come from
-   a different location.
-2. Select a mode and press the power button.
-3. Press the power button again or run `vspr disconnect` to disconnect. Closing the window leaves the session running.
+Automatic measures latency through candidate servers using Google's connectivity
+endpoint. The fastest download may come from a different location.
 
 | Mode | Requirements and behavior |
 | --- | --- |
