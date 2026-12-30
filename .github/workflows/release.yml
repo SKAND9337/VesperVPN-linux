@@ -41,6 +41,7 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
         image: ['ubuntu:24.04', 'debian:13', 'fedora:44']
     steps:

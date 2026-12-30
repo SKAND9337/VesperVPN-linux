@@ -6,7 +6,7 @@ License: MIT AND OFL-1.1
 URL: https://github.com/SKAND9337/VesperVPN-linux
 BuildArch: noarch
 Requires: python3, python3-gobject, python3-cryptography, gtk4 >= 4.14, libadwaita >= 1.4
-Requires: fontconfig, sing-box >= 1.14.0, /usr/bin/pkexec, /usr/bin/setpriv, /usr/bin/bash, systemd-resolved
+Requires: gobject-introspection, fontconfig, sing-box >= 1.14.0, /usr/bin/pkexec, /usr/bin/setpriv, /usr/bin/bash, systemd-resolved
 
 %description
 A GTK desktop client for Vesper's signed server directory, powered by sing-box.
