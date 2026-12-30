@@ -1,0 +1,70 @@
+name: Linux packages
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm squashfs-tools desktop-file-utils python3-venv python3-dev \
+            python3-gi python3-cryptography gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme
+          /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/freeze"
+          "$RUNNER_TEMP/freeze/bin/pip" install pyinstaller==6.16.0
+          echo "$RUNNER_TEMP/freeze/bin" >> "$GITHUB_PATH"
+          curl -fLsS --retry 3 https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage -o "$RUNNER_TEMP/freeze/bin/appimagetool"
+          chmod +x "$RUNNER_TEMP/freeze/bin/appimagetool"
+          curl -fLsS --retry 3 https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 -o "$RUNNER_TEMP/runtime"
+      - name: Build four formats
+        run: |
+          version=0.0.0
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then version=${GITHUB_REF_NAME#v}; fi
+          packaging/build-native.sh "$version" deb
+          packaging/build-native.sh "$version" rpm
+          APPIMAGE_RUNTIME="$RUNNER_TEMP/runtime" packaging/build-portable.sh "$version"
+          cd dist
+          sha256sum *.deb *.rpm *.tar.gz *.AppImage > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: dist/
+  install-test:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        image: ['ubuntu:24.04', 'debian:13', 'fedora:44']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: dist
+      - name: Install and exercise packages
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo "$IMAGE" bash packaging/test-install.sh
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: install-test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: dist
+      - name: Publish verified assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

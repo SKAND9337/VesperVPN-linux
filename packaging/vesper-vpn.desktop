@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Vesper VPN
+Comment=Connect to Vesper VPN servers
+Exec=vesper-vpn
+Icon=vesper-vpn
+Terminal=false
+Categories=Network;

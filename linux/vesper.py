@@ -8,6 +8,7 @@ from pathlib import Path
 import secrets
 import socket
 import subprocess
+import sys
 import time
 import urllib.request
 
@@ -226,9 +227,23 @@ done
 '''
 
 
+def host_environment():
+    # PyInstaller prepends its bundled libraries to the search path. Host
+    # sing-box and pkexec must load their distribution's system libraries.
+    if not getattr(sys, 'frozen', False):
+        return None
+    env = os.environ.copy()
+    original = env.pop('LD_LIBRARY_PATH_ORIG', None)
+    if original is None:
+        env.pop('LD_LIBRARY_PATH', None)
+    else:
+        env['LD_LIBRARY_PATH'] = original
+    return env
+
+
 def check(payload):
     result = subprocess.run([ENGINE, 'check', '-c', 'stdin'], input=payload,
-                            capture_output=True, timeout=15)
+                            capture_output=True, timeout=15, env=host_environment())
     if result.returncode:
         raise ValueError(result.stderr.decode(errors='replace')[-300:])
 
@@ -249,7 +264,7 @@ def launch_config(cfg, proxy):
                str(os.getuid()), str(os.getgid()),
                'probe' if cfg['inbounds'][0].get('dns_mode') == 'disabled' else 'vpn']
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, cwd='/')
+                            stderr=subprocess.STDOUT, cwd='/', env=host_environment())
     try:
         proc.stdin.write(payload + b'\n')
         proc.stdin.flush()

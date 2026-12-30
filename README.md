@@ -19,11 +19,37 @@ interface or use a local HTTP/SOCKS5 proxy for individual apps.
 the list came from. It cannot guarantee the behavior of the servers. Use HTTPS.
 There is **no kill switch**. If the tunnel stops, normal connectivity may resume.
 
-## Run on CachyOS or Arch Linux
+## Install a release
+
+Release packages target Fedora 44, Debian 13, and Ubuntu 24.04 LTS. Native
+packages use the distribution's GTK and Python. The x86-64 AppImage and tarball
+include the desktop runtime. All four formats use the host's sing-box CLI.
+
+1. Install the **sing-box CLI** (1.14.x with gVisor and Clash API) from the
+   [official DEB/RPM repository](https://sing-box.sagernet.org/en/docs/installation/package-manager/).
+   Check it with `/usr/bin/sing-box version`.
+2. Download your format from [Releases](https://github.com/SKAND9337/VesperVPN-linux/releases).
+   Run the matching command from the download directory.
+
+| Format | Install or launch |
+| --- | --- |
+| Debian / Ubuntu | `sudo apt install ./vesper-vpn_*_all.deb` |
+| Fedora | `sudo dnf install ./vesper-vpn-*.noarch.rpm` |
+| AppImage | `chmod +x ./vesper-vpn-*.AppImage && ./vesper-vpn-*.AppImage` |
+| Tarball | `tar -xf vesper-vpn-*-linux-x86_64.tar.gz && ./vesper-vpn-*-linux-x86_64/vesper-vpn` |
+
+After installing a native package, open **Vesper VPN** in the applications menu
+or run `vesper-vpn` as your desktop user. System VPN mode needs an active
+systemd-resolved service integrated with the host resolver, a desktop Polkit
+agent, pkexec, util-linux and a TUN device. Check `resolvectl status` before
+connecting. Local proxy mode works without changing system DNS. On machines
+without FUSE, run the AppImage with `--appimage-extract-and-run`.
+
+## Run from source on CachyOS or Arch Linux
 
 Install the desktop dependencies and a sing-box build that includes
 `with_gvisor` and `with_clash_api`. This client was developed with sing-box
-1.14.11, GTK 4.16+ and libadwaita 1.4+.
+1.14.11, GTK 4.14+ and libadwaita 1.4+.
 
 ```sh
 sudo pacman -S --needed git gtk4 libadwaita python-gobject python-cryptography polkit util-linux curl noto-fonts-emoji
@@ -95,6 +121,13 @@ For live troubleshooting, start disconnected. Both tools make network requests.
 - `./linux/probe.py` compares a local proxy with an isolated tunnel to the
   same server. It requests authorization and temporarily routes only
   `1.1.1.1` through the test interface.
+
+## Building releases
+
+The **Linux packages** GitHub Actions workflow builds all four formats and
+SHA256SUMS. Pull requests and manual runs produce downloadable workflow artifacts.
+Pushing a tag named `vX.Y.Z` publishes a GitHub Release after package-install
+and window-launch checks pass on all three distributions.
 
 ## Credits and license
 
