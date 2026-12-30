@@ -1,8 +1,24 @@
 #!/usr/bin/python3
-import re
+import os
+import sys
 import threading
 import time
 from pathlib import Path
+
+import session
+
+# The frozen Ubuntu OpenSSL defaults to /usr/lib/ssl, absent on Arch and Fedora.
+# Use the distribution trust store in both the launcher and standalone worker.
+if getattr(sys, 'frozen', False):
+    for bundle in ('/etc/ssl/certs/ca-certificates.crt', '/etc/pki/tls/certs/ca-bundle.crt',
+                   '/etc/ssl/cert.pem'):
+        if Path(bundle).is_file():
+            os.environ.setdefault('SSL_CERT_FILE', bundle)
+            break
+
+if __name__ == '__main__' and sys.argv[1:] == ['--session-worker']:
+    session.main()
+    sys.exit()
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -65,7 +81,8 @@ class Client(Gtk.ApplicationWindow):
         self.prefs = desktop.preferences()
         self.location = self.prefs['location'] if self.prefs['remember'] else 'Automatic'
         self.choices, self.flags, self.history = {}, {}, []
-        self.proc = self.connected_at = None
+        self.live = self.polling = False
+        self.server = None
         self.busy = self.stopping = self.proxy = False
         self.expires = 0
         self.nav, self.pages, self.compact = {}, {}, []
@@ -89,6 +106,7 @@ class Client(Gtk.ApplicationWindow):
         self.connect('close-request', self.close_requested)
         self.timer = GLib.timeout_add(1000, self.tick)
         self.refresh()
+        self.tick()
 
     def build_rail(self):
         rail = column(6, width_request=244, css_classes=['rail'])
@@ -182,8 +200,8 @@ class Client(Gtk.ApplicationWindow):
         box.append(self.countries)
 
     def location_row(self, name, home=False):
-        nodes = self.choices.get(name, [])
-        count = f'{len(nodes)} server' + ('' if len(nodes) == 1 else 's')
+        nodes = self.choices.get(name, 0)
+        count = f'{nodes} server' + ('' if nodes == 1 else 's')
         auto = name == 'Automatic'
         subtitle = ('Lowest latency  ·  ' if auto else '') + count if nodes else 'No servers loaded'
         glyph = icon('web-browser', 26) if auto else text(self.flags.get(name, ''), 'country')
@@ -301,19 +319,19 @@ class Client(Gtk.ApplicationWindow):
                              else 'System VPN  ·  gVisor')
 
     def controls(self):
-        free = not self.busy and self.proc is None
+        free = not self.busy and not self.live
         for widget in (*self.modes, self.reload, self.retry):
             widget.set_sensitive(free)
         self.countries.set_sensitive(free)
         self.lock_note.set_visible(not free)
-        self.action.set_sensitive(not self.busy and bool(self.choices))
-        live = self.connected_at is not None
+        self.action.set_sensitive((self.live or bool(self.choices)) and not self.busy)
+        live = self.live
         for widget in (self.action, self.badge):
             mark(widget, 'live', live)
         self.spinner.set_visible(self.busy)
         self.spinner.set_spinning(self.busy)
         self.power.set_visible(not self.busy)
-        action = 'Disconnect' if self.proc else 'Connect'
+        action = 'Disconnect' if self.live else 'Connect'
         if self.busy:
             action = 'Stopping' if self.stopping else 'Starting' if self.launching else 'Loading'
         self.action_label.set_text(action.upper())
@@ -335,29 +353,28 @@ class Client(Gtk.ApplicationWindow):
                 doc = vesper.directory()
                 flags = {loc['country_name']: desktop.flag(loc.get('country_code', ''))
                          for loc in doc['locations']}
-                choices = vesper.groups(doc)
-                servers = desktop.server_labels(doc, choices['Automatic'])
-                GLib.idle_add(self.loaded, choices, flags, doc['expires_at'], '', servers)
-            except Exception as exc:
-                GLib.idle_add(self.loaded, {}, {}, 0, str(exc) or 'Directory unavailable')
+                choices = {name: len(nodes) for name, nodes in vesper.groups(doc).items()}
+                GLib.idle_add(self.loaded, choices, flags, doc['expires_at'], '')
+            except Exception:
+                GLib.idle_add(self.loaded, {}, {}, 0, 'Directory unavailable')
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def loaded(self, choices, flags, expires, error, servers=None):
-        self.busy = False
-        self.idle_status()
+    def loaded(self, choices, flags, expires, error):
+        self.busy = self.launching or self.stopping
+        if not self.live:
+            self.idle_status()
         if choices:
             self.choices, self.flags, self.expires = choices, flags, expires
-            self.servers = servers or {}
-            self.log(f"Verified directory · {len(choices['Automatic'])} servers")
+            self.log(f"Verified directory · {choices['Automatic']} servers")
         else:
             self.log('Directory refresh failed')
             if time.time() >= self.expires + vesper.STALE_LIMIT:
                 self.choices = {}
-        if self.location not in self.choices:
+        if not self.live and self.location not in self.choices:
             self.location = 'Automatic'
-        self.destination.set_child(self.location_row(self.location, True))
-        self.summary.set_text(f"{len(self.choices.get('Automatic', []))} servers")
+        self.show_server()
+        self.summary.set_text(f"{self.choices.get('Automatic', 0)} servers")
         self.list_locations()
         self.directory_notice()
         if error:
@@ -379,7 +396,7 @@ class Client(Gtk.ApplicationWindow):
         mark(self.notice, 'warning', self.stale)
 
     def toggle(self):
-        if self.proc:
+        if self.live:
             self.stop()
         elif time.time() >= self.expires + vesper.STALE_LIMIT:
             self.refresh()
@@ -395,139 +412,106 @@ class Client(Gtk.ApplicationWindow):
     def confirm(self, dialog, result):
         try:
             if dialog.choose_finish(result) == 1:
-                self.start()
+                self.start(allow_expired=True)
         except GLib.Error:
             pass
 
-    def start(self):
-        if time.time() >= self.expires + vesper.STALE_LIMIT:
-            self.refresh()
-            return
-        self.busy = self.launching = True
+    def start(self, allow_expired=False):
+        self.launching = True
         self.headline.set_text('Connecting')
-        self.status.set_text('Starting local proxy…' if self.proxy else 'Waiting for authorization…')
-        self.log(f"{'Proxy' if self.proxy else 'VPN'} requested · {self.location}")
-        self.controls()
-        threading.Thread(target=self.run_engine, args=(self.choices[self.location], self.proxy),
-                         daemon=True).start()
+        self.status.set_text('Checking directory and starting session…')
+        self.command('connect', location=self.location, proxy=self.proxy,
+                     allow_expired=allow_expired)
 
-    def run_engine(self, nodes, proxy):
-        try:
+    def stop(self):
+        self.stopping = True
+        self.headline.set_text('Disconnecting')
+        self.command('disconnect')
+
+    def command(self, op, **options):
+        self.busy = True
+        self.controls()
+        self.query(op, **options)
+
+    def query(self, op, **options):
+        def worker():
             try:
-                selector = vesper.Selector()
-            except OSError:
-                selector = None
-            proc = vesper.launch(nodes, proxy, selector)
-            GLib.idle_add(self.started, proc)
-            message = ''
-            engine_ready = False
-            dns_ready = proxy
-            announced = False
-            with proc.stdout:
-                for line in proc.stdout:
-                    line = re.sub(r'\x1b\[[0-9;]*m', '', line.decode(errors='replace')).strip()
-                    engine_ready |= 'sing-box started' in line
-                    dns_ready |= line == 'Vesper DNS ready'
-                    if engine_ready and dns_ready and not announced:
-                        announced = True
-                        GLib.idle_add(self.active)
-                        if selector:
-                            threading.Thread(target=self.watch_server, args=(proc, selector),
-                                             daemon=True).start()
-                    if 'FATAL' in line or (not message and 'INFO' not in line):
-                        message = line[-240:]
-            proc.wait()
-            if not proc.stdin.closed:
-                proc.stdin.close()
-            GLib.idle_add(self.done, message or 'Authorization cancelled or engine stopped')
-        except Exception as exc:
-            GLib.idle_add(self.done, str(exc))
+                snapshot = session.request(op, **options)
+                error = ''
+            except session.Error as exc:
+                snapshot = None
+                error = '' if op == 'status' and exc.code == 3 else str(exc)
+            except Exception:
+                snapshot, error = None, 'Session service unavailable. Run vspr doctor.'
+            GLib.idle_add(self.update_session, op, snapshot, error)
 
-    def watch_server(self, proc, selector):
-        previous = None
-        while proc.poll() is None:
-            tag = selector.current()
-            if tag != previous:
-                GLib.idle_add(self.show_server, proc, tag)
-                previous = tag
-            time.sleep(3 if tag else 1)
-
-    def show_server(self, proc, tag):
-        if self.proc is not proc or self.stopping or self.connected_at is None:
-            return
-        server = self.servers.get(tag)
-        if not server:
-            self.destination.set_tooltip_text(None)
-            self.destination.set_child(self.location_row(self.location, True))
-            return
-        country, place, endpoint = server
-        glyph = text(self.flags.get(country, ''), 'country')
-        self.destination.set_child(row(glyph, details(place, endpoint), icon('go-next'), gap=17))
-        self.destination.set_tooltip_text(f'Selected server · {place} · {endpoint}')
-        self.log(f'Server selected · {place}')
-
-    def started(self, proc):
-        self.proc = proc
-        self.busy = False
-        self.controls()
-
-    def active(self):
-        if self.stopping or not self.proc:
-            return
-        self.connected_at = self.last_time = time.monotonic()
-        self.previous = None if self.proxy else desktop.traffic()
-        self.values[0].set_text('00:00:00')
-        self.headline.set_text('Proxy running' if self.proxy else 'Connected')
-        self.status.set_text('127.0.0.1:10808  ·  HTTP and SOCKS5' if self.proxy
-                             else f'System VPN  ·  {self.location}')
-        self.log('Local proxy started' if self.proxy else 'VPN interface started')
-        self.controls()
+        threading.Thread(target=worker, daemon=True).start()
 
     def tick(self):
-        if self.connected_at is not None:
-            now = time.monotonic()
-            self.values[0].set_text(desktop.duration(now - self.connected_at))
-            if not self.proxy:
-                current = desktop.traffic()
-                speeds = desktop.rates(self.previous, current, now-self.last_time, self.prefs['megabits'])
-                for widget, value in zip(self.values[1:], speeds):
-                    widget.set_text(value)
-                self.previous, self.last_time = current, now
-        elif self.choices and not self.busy and not self.stale and time.time() >= self.expires:
+        if not self.polling and not (self.launching or self.stopping):
+            self.polling = True
+            self.query('status')
+        if self.choices and not self.busy and not self.stale and time.time() >= self.expires:
             self.directory_notice()
         return True
 
-    def stop(self):
-        self.busy = self.stopping = True
-        self.headline.set_text('Disconnecting')
-        self.status.set_text('Stopping sing-box…')
-        self.controls()
-        if self.proxy:
-            self.proc.terminate()
+    def update_session(self, op, snapshot, error):
+        if op == 'status':
+            self.polling = False
+            if self.launching or self.stopping or error:
+                return
         else:
-            self.proc.stdin.close()
-
-    def done(self, error):
-        self.idle_status()
-        if self.stopping:
-            self.log('Disconnected')
-        else:
-            self.headline.set_text('Connection stopped')
+            self.busy = self.launching = self.stopping = False
+        if error:
+            self.headline.set_text('Session command failed')
             self.status.set_text(error)
-            self.log('Connection stopped unexpectedly')
-        self.proc = self.connected_at = None
-        self.destination.set_tooltip_text(None)
-        self.destination.set_child(self.location_row(self.location, True))
-        self.busy = self.stopping = self.launching = False
-        for value in self.values:
-            value.set_text('—')
-        self.directory_notice()
+            self.log(error)
+        elif snapshot and snapshot['state'] == 'connected':
+            changed = not self.live or self.location != snapshot['location'] or (
+                self.proxy != (snapshot['mode'] == 'proxy'))
+            self.busy = False
+            self.live = True
+            self.location = snapshot['location']
+            if changed:
+                self.set_mode(snapshot['mode'] == 'proxy')
+                self.list_locations()
+                self.log(f'Connected · {self.location}')
+            self.headline.set_text('Proxy running' if self.proxy else 'Connected')
+            self.status.set_text('127.0.0.1:10808  ·  HTTP and SOCKS5' if self.proxy
+                                 else f'System VPN  ·  {self.location}')
+            self.notice.set_text('Closing keeps this session running. Use the power button or vspr disconnect to stop it.')
+            self.values[0].set_text(desktop.duration(snapshot['uptime']))
+            speeds = (snapshot['download_Bps'], snapshot['upload_Bps'])
+            for widget, rate in zip(self.values[1:], speeds):
+                value = '—' if rate is None else desktop.format_rate(rate, self.prefs['megabits'])
+                widget.set_text(value)
+            server = snapshot['server']
+            if changed or server != self.server:
+                self.server = server
+                self.show_server()
+        elif self.live or op == 'disconnect':
+            self.live = False
+            self.server = None
+            self.idle_status()
+            self.log('Disconnected')
+            self.show_server()
+            for value in self.values:
+                value.set_text('—')
+            self.directory_notice()
         self.controls()
+
+    def show_server(self):
+        if not self.server:
+            self.destination.set_tooltip_text(None)
+            self.destination.set_child(self.location_row(self.location, True))
+            return
+        country, place, endpoint = self.server
+        glyph = text(self.flags.get(country, ''), 'country')
+        self.destination.set_child(row(glyph, details(place, endpoint), icon('go-next'), gap=17))
+        self.destination.set_tooltip_text(f'Selected server · {place} · {endpoint}')
 
     def close_requested(self, *_):
         GLib.source_remove(self.timer)
-        if self.proc and not self.stopping:
-            self.stop()
         return False
 
 
@@ -535,7 +519,7 @@ def activate(app):
     if not app.get_active_window():
         Adw.init()
         css = Gtk.CssProvider()
-        css.load_from_path(str(Path(__file__).with_name('style.css')))
+        css.load_from_path(str(Path(__file__).resolve().with_name('style.css')))
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         Client(app).present()

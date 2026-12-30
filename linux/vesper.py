@@ -25,6 +25,7 @@ MIRRORS = (
     'https://cdn.jsdelivr.net/gh/HM-dev3/Vesper@gh-pages/',
 )
 ENGINE = '/usr/bin/sing-box'
+TEST_URL = 'https://www.gstatic.com/generate_204'
 
 
 STALE_LIMIT = 24 * 3600
@@ -138,25 +139,29 @@ class Selector:
         return dict(external_controller=f'127.0.0.1:{self.port}', secret=self.secret)
 
     def current(self):
+        tag = self.query('/proxies/best').get('now')
+        return tag if isinstance(tag, str) else None
+
+    def query(self, path, timeout=1.5):
         # Direct loopback connection, never follow redirects or use system proxies.
-        conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=1.5)
+        conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=timeout)
         try:
-            conn.request('GET', '/proxies/best', headers={'Authorization': f'Bearer {self.secret}'})
+            conn.request('GET', path, headers={'Authorization': f'Bearer {self.secret}'})
             response = conn.getresponse()
             if response.status == 200:
                 result = json.loads(response.read(65536))
-                if isinstance(result, dict) and isinstance(result.get('now'), str):
-                    return result['now']
+                if isinstance(result, dict):
+                    return result
         except (OSError, http.client.HTTPException, ValueError):
             pass
         finally:
             conn.close()
-        return None
+        return {}
 
 
 def config(nodes, proxy=False, selector=None):
     pool = dict(type='urltest', tag='best', outbounds=[n['tag'] for n in nodes],
-                url='https://www.gstatic.com/generate_204', interval='3m', tolerance=30)
+                url=TEST_URL, interval='3m', tolerance=30)
     inbound = (dict(type='mixed', listen='127.0.0.1', listen_port=10808) if proxy else
                dict(type='tun', interface_name='vesper0', mtu=1400,
                     address=['172.28.254.1/30', 'fdfe:dcba:9876::1/126'],
@@ -172,7 +177,7 @@ def config(nodes, proxy=False, selector=None):
     return cfg
 
 
-# A fixed shell program watches the GUI pipe. No directory data is shell code.
+# A fixed shell program watches the worker pipe. No directory data is shell code.
 # Run the engine as the desktop user with only NET_ADMIN. Drop it on pipe EOF.
 SUPERVISOR = r'''
 set -eu
@@ -185,9 +190,9 @@ if [[ $mode == vpn && -e /sys/class/net/vesper0 ]]; then
 fi
 # Keep TUN DNS interception enabled. Only this supervisor invokes resolvectl.
 # sing-tun discovers it via PATH, so give the engine no external command path.
-PATH='' /usr/bin/setpriv --reuid="$1" --regid="$2" --clear-groups \
+printf '%s\n' "$config" | PATH='' /usr/bin/setpriv --reuid="$1" --regid="$2" --clear-groups \
     --inh-caps=+net_admin --ambient-caps=+net_admin --bounding-set=-all,+net_admin \
-    --no-new-privs --pdeathsig TERM /usr/bin/sing-box run -c stdin <<< "$config" &
+    --no-new-privs --pdeathsig TERM /usr/bin/sing-box run -c stdin &
 pid=$!
 resolve() {
     /usr/bin/resolvectl --no-ask-password "$@" </dev/null
@@ -245,7 +250,7 @@ def check(payload):
     result = subprocess.run([ENGINE, 'check', '-c', 'stdin'], input=payload,
                             capture_output=True, timeout=15, env=host_environment())
     if result.returncode:
-        raise ValueError(result.stderr.decode(errors='replace')[-300:])
+        raise ValueError('sing-box rejected the configuration')
 
 
 def launch(nodes, proxy, selector=None):
@@ -274,3 +279,20 @@ def launch_config(cfg, proxy):
         proc.wait()
         raise ValueError('Launch failed or authorization cancelled')
     return proc
+
+
+def server_labels(doc, nodes):
+    """Map engine tags to display data without copying credentials into the UI."""
+    locations = {node['id']: (loc['country_name'], loc.get('city') or '')
+                 for loc in doc['locations'] for node in loc['nodes']}
+    labels = {}
+    for node in nodes:
+        country, city = locations[node['tag']]
+        place = f'{country} · {city}' if city and city != country else country
+        protocol = {'shadowsocks': 'Shadowsocks', 'trojan': 'Trojan',
+                    'hysteria2': 'Hysteria 2'}.get(node['type'], node['type'].upper())
+        host = node['server']
+        if ':' in host:
+            host = f'[{host}]'
+        labels[node['tag']] = (country, place, f"{protocol}  ·  {host}:{node['server_port']}")
+    return labels

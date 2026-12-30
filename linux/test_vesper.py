@@ -112,7 +112,7 @@ class LinuxClient(unittest.TestCase):
                     /usr/bin/mkdir vesper0
                     echo 77 > vesper0/ifindex
                     exec /usr/bin/sleep 15'"""
-                script = script[:script.index('/usr/bin/setpriv')] + fake + script[script.index(' <<<'):]
+                script = script[:script.index('/usr/bin/setpriv')] + fake + script[script.index(' &', script.index('/usr/bin/setpriv')):]
                 script = script.replace('/sys/class/net/vesper0', './vesper0')
                 script = script.replace('/usr/bin/resolvectl --no-ask-password "$@" </dev/null',
                                         'echo "$*" >> calls; [[ $1 != ' + reject + ' ]]')
@@ -136,7 +136,7 @@ class LinuxClient(unittest.TestCase):
         # Substitute an unprivileged local process. Exercise the actual pipe and trap.
         for engine in ("/usr/bin/bash -c '/usr/bin/cat; exec /usr/bin/sleep 20'", '/usr/bin/cat'):
             script = vesper.SUPERVISOR
-            script = script[:script.index('/usr/bin/setpriv')] + engine + script[script.index(' <<<'):]
+            script = script[:script.index('/usr/bin/setpriv')] + engine + script[script.index(' &', script.index('/usr/bin/setpriv')):]
             with subprocess.Popen(['bash', '-c', script], stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE) as proc:
                 payload = b'{"test":"$(echo untrusted)"}\n'

@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import time
 import unittest
-from unittest.mock import patch, Mock
+from unittest.mock import patch
 
 import client
 from client import Gtk, Gdk, Adw, GLib
@@ -28,7 +28,7 @@ class Presentation(unittest.TestCase):
     def test_directory_labels(self):
         doc = json.loads((client.ASSETS / 'directory/manifest.json').read_bytes())
         nodes = vesper.groups(doc)['Automatic']
-        labels = desktop.server_labels(doc, nodes)
+        labels = vesper.server_labels(doc, nodes)
         self.assertEqual(len(labels), len(nodes))
         for node in nodes:
             country, place, endpoint = labels[node['tag']]
@@ -43,9 +43,7 @@ class Presentation(unittest.TestCase):
         self.assertEqual(desktop.flag('abc'), '')
         for scale, values in ((True, ('8.00 Mbps', '4.00 Mbps')),
                               (False, ('1.00 MB/s', '0.50 MB/s'))):
-            self.assertEqual(desktop.rates((10, 0), (2000010, 1000000), 2, scale), values)
-        self.assertEqual(desktop.rates(None, (1, 1), 1, False), ('—', '—'))
-        self.assertEqual(desktop.rates((2, 1), (1, 1), 1, True), ('—', '—'))
+            self.assertEqual(tuple(desktop.format_rate(n, scale) for n in (1000000, 500000)), values)
 
     def test_assets(self):
         desktop.load_fonts(client.ASSETS / 'fonts')
@@ -63,14 +61,16 @@ class Presentation(unittest.TestCase):
         app.register()
         directory = json.loads((client.ASSETS / 'directory/manifest.json').read_bytes())
         choices = vesper.groups(directory)
-        with patch.object(client.Client, 'refresh'), patch.object(desktop, 'save'), \
+        with patch.object(client.Client, 'query') as query, patch.object(client.Client, 'refresh'), \
+                patch.object(desktop, 'save'), \
                 patch.object(desktop, 'preferences', return_value=desktop.DEFAULTS.copy()), \
                 patch.object(vesper, 'launch', side_effect=AssertionError('No live connections')):
             client.activate(app)
             win = app.get_active_window() or app.get_windows()[0]
             try:
-                servers = desktop.server_labels(directory, choices['Automatic'])
-                win.loaded(choices, {}, time.time() + 3600, '', servers)
+                servers = vesper.server_labels(directory, choices['Automatic'])
+                counts = {name: len(nodes) for name, nodes in choices.items()}
+                win.loaded(counts, {}, time.time() + 3600, '')
                 self.assertFalse(win.status.get_selectable())
                 self.assertFalse(win.status.get_focusable())
                 self.assertEqual(win.power.get_pixel_size(), 46)
@@ -88,26 +88,20 @@ class Presentation(unittest.TestCase):
                 self.assertGreater(win.modes[0].get_child().get_last_child().get_color().red, 0.9)
                 for proxy in (False, True):
                     win.set_mode(proxy)
-                    proc = Mock()
-                    win.started(proc)
-                    win.active()
-                    win.tick()
-                    for tag in list(servers)[:2]:
-                        win.show_server(proc, tag)
-                        self.assertIn(servers[tag][2], win.destination.get_tooltip_text())
-                    win.show_server(Mock(), None)
-                    self.assertIsNotNone(win.destination.get_tooltip_text())
+                    for server in list(servers.values())[:2]:
+                        snapshot = dict(state='connected', location='Germany', uptime=10,
+                                        mode='proxy' if proxy else 'vpn', server=server,
+                                        download_Bps=500, upload_Bps=0)
+                        win.update_session('status', snapshot, '')
+                        self.assertIn(server[2], win.destination.get_tooltip_text())
                     self.assertTrue(win.action.has_css_class('live'))
                     self.assertGreater(win.action_label.get_color().red, 0.9)
                     win.stop()
-                    if proxy:
-                        proc.terminate.assert_called_once()
-                    else:
-                        proc.stdin.close.assert_called_once()
-                    win.done('')
+                    query.assert_called_with('disconnect')
+                    win.update_session('disconnect', dict(state='disconnected'), '')
                     self.assertIsNone(win.destination.get_tooltip_text())
                     self.assertTrue(win.action.get_sensitive())
-                win.loaded(choices, {}, time.time() - 1, '')
+                win.loaded(counts, {}, time.time() - 1, '')
                 self.assertTrue(win.stale)
                 win.clear()
                 self.assertFalse(win.history)

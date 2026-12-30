@@ -1,0 +1,11 @@
+#!/bin/sh
+if [ ! -x /usr/bin/python3 ]; then
+    case " $* " in
+        *" --json "*) echo '{"error":"Install Python 3 before continuing.","code":4}' ;;
+        *) echo "python check required. Install Python 3 before continuing." >&2 ;;
+    esac
+    exit 4
+fi
+base=$(dirname "$(readlink -f "$0")")
+if [ "$base" = /usr/bin ]; then base=/usr/share/vesper-vpn/linux; fi
+exec /usr/bin/python3 -B "$base/cli.py" "$@"

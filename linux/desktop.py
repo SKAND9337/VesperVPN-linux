@@ -41,37 +41,11 @@ def flag(code):
     return ''
 
 
-def traffic(path=Path('/sys/class/net/vesper0/statistics')):
-    try:
-        return tuple(int((path / name).read_text()) for name in ('rx_bytes', 'tx_bytes'))
-    except (OSError, ValueError):
-        return None
-
-
-def rates(before, after, elapsed, megabits):
-    if not before or not after or elapsed <= 0 or any(a < b for b, a in zip(before, after)):
-        return ('—', '—')
+def format_rate(rate, megabits):
     scale, unit = (8, 'Mbps') if megabits else (1, 'MB/s')
-    return tuple(f'{(a-b)*scale/elapsed/1e6:.2f} {unit}' for b, a in zip(before, after))
+    return f'{rate*scale/1e6:.2f} {unit}'
 
 
 def duration(seconds):
     minutes, seconds = divmod(int(seconds), 60)
     return f'{minutes//60:02}:{minutes%60:02}:{seconds:02}'
-
-
-def server_labels(doc, nodes):
-    """Map engine tags to display data without copying credentials into the UI."""
-    locations = {node['id']: (loc['country_name'], loc.get('city') or '')
-                 for loc in doc['locations'] for node in loc['nodes']}
-    labels = {}
-    for node in nodes:
-        country, city = locations[node['tag']]
-        place = f'{country} · {city}' if city and city != country else country
-        protocol = {'shadowsocks': 'Shadowsocks', 'trojan': 'Trojan',
-                    'hysteria2': 'Hysteria 2'}.get(node['type'], node['type'].upper())
-        host = node['server']
-        if ':' in host:
-            host = f'[{host}]'
-        labels[node['tag']] = (country, place, f"{protocol}  ·  {host}:{node['server_port']}")
-    return labels
