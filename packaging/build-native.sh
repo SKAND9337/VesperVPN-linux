@@ -45,7 +45,6 @@ Depends: $deps
 Description: $desc
 CONTROL
       if [[ $pkg == vesper-core ]]; then
-        echo 'Recommends: pkexec, bash, util-linux, systemd-resolved' >> "$work/$pkg/DEBIAN/control"
         echo 'Replaces: vesper-vpn (<< 1.1.0)' >> "$work/$pkg/DEBIAN/control"
         echo 'Breaks: vesper-vpn (<< 1.1.0)' >> "$work/$pkg/DEBIAN/control"
       fi

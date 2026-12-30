@@ -15,9 +15,6 @@ A GTK desktop client for Vesper's signed server directory, powered by sing-box.
 Summary: Vesper session service
 License: MIT
 Requires: python3, python3-cryptography, sing-box >= 1.14.0, systemd
-Recommends: /usr/bin/pkexec
-Recommends: /usr/bin/setpriv
-Recommends: systemd-resolved
 
 %description -n vesper-core
 Shared session worker and signed directory verification.

@@ -29,7 +29,8 @@ There is **no kill switch**. If the tunnel stops, normal connectivity may resume
 
 Choose **GUI** for the desktop app, **CLI** for the `vspr` terminal command, or install both to manage the same connection. The CLI works without a display or GTK. These instructions cover [Vesper 1.1.0](https://github.com/SKAND9337/VesperVPN-linux/releases/tag/v1.1.0).
 
-**Core package is required by both the desktop app and the CLI, so make sure to get that alongside your prefered package**
+**For DEB and RPM installs, download `vesper-core` alongside your preferred client.** Both clients share one copy. The portable downloads already include it.
+
 | Distribution | Architecture | GUI | CLI |
 | --- | --- | --- | --- |
 | [Ubuntu 24.04 LTS](#ubuntu-2404-lts) | amd64 | Core + desktop DEBs | Core + CLI DEBs |
@@ -41,51 +42,49 @@ Run `uname -m` to check your CPU. `x86_64` and `amd64` both mean 64-bit Intel or
 
 1. Download the files for your distribution below into the same folder. Open a terminal there. If upgrading, disconnect and close the old app first.
 2. Download [SHA256SUMS](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/SHA256SUMS) and run `sha256sum -c SHA256SUMS --ignore-missing`. Check that every Vesper file you downloaded says `OK`.
-3. Install **sing-box** and your chosen client using the steps below. If you already have sing-box 1.14.x, omit the local sing-box filename from the APT or DNF command. Use a regular user account with a systemd user session. Only the package installation commands need `sudo`.
+3. Install **sing-box** and your chosen client using the steps below. If you already have sing-box 1.14.x, skip the sing-box installation step. Use a regular user account with a systemd user session. Only the package installation commands need `sudo`.
 
 ### Ubuntu 24.04 LTS
 
 Install [sing-box for amd64](https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box_1.14.12_linux_amd64.deb) if you don't already have a compatible 1.14.x build. Download the [core DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core_1.1.0_all.deb) once for either client.
 
 ```sh
-sudo apt update
-sudo apt install ./sing-box_1.14.12_linux_amd64.deb pkexec systemd-resolved
+sudo apt install --no-install-recommends ./sing-box_1.14.12_linux_amd64.deb
 ```
 
 **GUI** · Download the [desktop DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-vpn_1.1.0_all.deb), then run
 
 ```sh
-sudo apt install ./vesper-core_1.1.0_all.deb ./vesper-vpn_1.1.0_all.deb
+sudo apt install --no-install-recommends ./vesper-core_1.1.0_all.deb ./vesper-vpn_1.1.0_all.deb
 vesper-vpn
 ```
 
 **CLI** · Download the [CLI DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-cli_1.1.0_all.deb), then run
 
 ```sh
-sudo apt install ./vesper-core_1.1.0_all.deb ./vesper-cli_1.1.0_all.deb
+sudo apt install --no-install-recommends ./vesper-core_1.1.0_all.deb ./vesper-cli_1.1.0_all.deb
 vspr doctor
 ```
 
 ### Debian 13
 
-Install [sing-box for amd64](https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box_1.14.12_linux_amd64.deb) if needed. Download the [core DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core_1.1.0_all.deb) for either client. Debian may use a different DNS resolver. Review the proposed resolver changes before accepting the installation.
+Install [sing-box for amd64](https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box_1.14.12_linux_amd64.deb) if needed. Download the [core DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core_1.1.0_all.deb) for either client.
 
 ```sh
-sudo apt update
-sudo apt install ./sing-box_1.14.12_linux_amd64.deb pkexec systemd-resolved
+sudo apt install --no-install-recommends ./sing-box_1.14.12_linux_amd64.deb
 ```
 
 **GUI** · Download the [desktop DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-vpn_1.1.0_all.deb), then run
 
 ```sh
-sudo apt install ./vesper-core_1.1.0_all.deb ./vesper-vpn_1.1.0_all.deb
+sudo apt install --no-install-recommends ./vesper-core_1.1.0_all.deb ./vesper-vpn_1.1.0_all.deb
 vesper-vpn
 ```
 
 **CLI** · Download the [CLI DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-cli_1.1.0_all.deb), then run
 
 ```sh
-sudo apt install ./vesper-core_1.1.0_all.deb ./vesper-cli_1.1.0_all.deb
+sudo apt install --no-install-recommends ./vesper-core_1.1.0_all.deb ./vesper-cli_1.1.0_all.deb
 vspr doctor
 ```
 
@@ -94,29 +93,29 @@ vspr doctor
 Install [sing-box for x86_64](https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box_1.14.12_linux_x86_64.rpm) if needed. Download the [core RPM](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core-1.1.0-1.noarch.rpm) for either client.
 
 ```sh
-sudo dnf install ./sing-box_1.14.12_linux_x86_64.rpm polkit systemd-resolved util-linux
+sudo dnf install --setopt=install_weak_deps=False ./sing-box_1.14.12_linux_x86_64.rpm
 ```
 
 **GUI** · Download the [desktop RPM](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-vpn-1.1.0-1.noarch.rpm), then run
 
 ```sh
-sudo dnf install ./vesper-core-1.1.0-1.noarch.rpm ./vesper-vpn-1.1.0-1.noarch.rpm
+sudo dnf install --setopt=install_weak_deps=False ./vesper-core-1.1.0-1.noarch.rpm ./vesper-vpn-1.1.0-1.noarch.rpm
 vesper-vpn
 ```
 
 **CLI** · Download the [CLI RPM](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-cli-1.1.0-1.noarch.rpm), then run
 
 ```sh
-sudo dnf install ./vesper-core-1.1.0-1.noarch.rpm ./vesper-cli-1.1.0-1.noarch.rpm
+sudo dnf install --setopt=install_weak_deps=False ./vesper-core-1.1.0-1.noarch.rpm ./vesper-cli-1.1.0-1.noarch.rpm
 vspr doctor
 ```
 
 ### Arch Linux and CachyOS
 
-Both portable clients include the Vesper core. Install the host engine and VPN tools with pacman. Pacman resolves the individual runtime libraries automatically.
+Both portable clients include the Vesper core. If sing-box is missing, install it with pacman.
 
 ```sh
-sudo pacman -S --needed sing-box polkit util-linux
+sudo pacman -S --needed sing-box
 ```
 
 **GUI** · Download the [x86_64 AppImage](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-vpn-1.1.0-linux-x86_64.AppImage), then run
@@ -147,8 +146,6 @@ vspr doctor
 If your shell doesn't already include `~/.local/bin` on its PATH, add the export line to your shell startup file. If the link already exists, check `command -v vspr` before replacing it.
 
 ### Start your first connection
-
-Check `/usr/bin/sing-box version` for `with_gvisor` and `with_clash_api`. System VPN mode needs `/dev/net/tun`, Polkit authorization and an active systemd-resolved service integrated with your host resolver. Check `resolvectl status` before connecting.
 
 - **GUI** · Open **Vesper VPN**, choose **System VPN**, select **Automatic** or a country, then press the power button and authorize the connection.
 - **CLI** · Run `vspr connect`, authorize the connection and check `vspr status`. For a specific country, use a command such as `vspr connect de`.
@@ -212,6 +209,8 @@ engine failure. The service normally ends when the user manager stops after
 the last logout. No boot service or lingering is needed. Reopen the GUI or
 run `vspr status` after closing the terminal or window.
 
+System VPN mode needs a Polkit agent and an active systemd-resolved service integrated with the host resolver. If connecting fails, check `resolvectl status` and run `vspr doctor` if you have the CLI.
+
 VPN mode uses pkexec. On a headless host run from an interactive terminal
 with pkttyagent installed. Check `resolvectl status`, resolver integration,
 `/dev/net/tun` and whether `vesper0` is already in use. Doctor flags resolver
@@ -226,7 +225,7 @@ Install the desktop dependencies and a sing-box build that includes
 1.14.11, GTK 4.14+ and libadwaita 1.4+.
 
 ```sh
-sudo pacman -S --needed git gtk4 libadwaita python-gobject python-cryptography polkit util-linux curl noto-fonts-emoji
+sudo pacman -S --needed git gtk4 libadwaita python-gobject python-cryptography curl noto-fonts-emoji
 sing-box version
 ```
 
