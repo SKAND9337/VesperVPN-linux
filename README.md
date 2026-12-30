@@ -29,14 +29,12 @@ There is **no kill switch**. If the tunnel stops, normal connectivity may resume
 
 Choose **GUI** for the desktop app, **CLI** for the `vspr` terminal command, or install both to manage the same connection. The CLI works without a display or GTK. These instructions cover [Vesper 1.1.0](https://github.com/SKAND9337/VesperVPN-linux/releases/tag/v1.1.0).
 
-**For DEB and RPM installs, download `vesper-core` alongside your preferred client.** Both clients share one copy. The portable downloads already include it.
-
-| Distribution | Architecture | GUI | CLI |
-| --- | --- | --- | --- |
-| [Ubuntu 24.04 LTS](#ubuntu-2404-lts) | amd64 | Core + desktop DEBs | Core + CLI DEBs |
-| [Debian 13](#debian-13) | amd64 | Core + desktop DEBs | Core + CLI DEBs |
-| [Fedora 44](#fedora-44) | x86_64 | Core + desktop RPMs | Core + CLI RPMs |
-| [Arch Linux](#arch-linux-and-cachyos) / [CachyOS](#arch-linux-and-cachyos) | x86_64 | AppImage or desktop tarball | CLI tarball |
+| Installation method | Architecture | Downloads |
+| --- | --- | --- |
+| [Universal Linux installation](#universal-linux-installation) | x86_64 desktop, architecture-independent CLI | AppImage, desktop tarball or CLI tarball |
+| [Ubuntu 24.04 LTS](#ubuntu-2404-lts) or [Debian 13](#debian-13) | amd64 | Native DEBs |
+| [Fedora 44](#fedora-44) | x86_64 | Native RPMs |
+| [Arch Linux and CachyOS](#arch-linux-and-cachyos) | x86_64 | Prerequisites for the universal downloads |
 
 Run `uname -m` to check your CPU. `x86_64` and `amd64` both mean 64-bit Intel or AMD. The DEBs (`all`), RPMs (`noarch`) and Python CLI archive contain architecture-independent Vesper code. They still need compatible host dependencies. The portable desktop builds are x86_64 only. ARM installations have not been tested.
 
@@ -44,7 +42,51 @@ Run `uname -m` to check your CPU. `x86_64` and `amd64` both mean 64-bit Intel or
 2. Download [SHA256SUMS](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/SHA256SUMS) and run `sha256sum -c SHA256SUMS --ignore-missing`. Check that every Vesper file you downloaded says `OK`.
 3. Install **sing-box** and your chosen client using the steps below. If you already have sing-box 1.14.x, skip the sing-box installation step. Use a regular user account with a systemd user session. Only the package installation commands need `sudo`.
 
-### Ubuntu 24.04 LTS
+### Universal Linux Installation
+
+**The AppImage and portable tarballs work across compatible Linux distributions**, including Ubuntu, Debian, Fedora, Arch Linux and CachyOS. Each includes the Vesper core. The desktop builds also include the GTK runtime.
+
+All three downloads use the host’s `/usr/bin/sing-box` and a systemd user session. If sing-box is missing, follow the prerequisite step for your distribution below, then return here. Choose one desktop format and add the CLI if you want terminal control.
+
+#### AppImage (GUI, x86_64)
+
+Download the [x86_64 AppImage](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-vpn-1.1.0-linux-x86_64.AppImage), then run
+
+```sh
+chmod +x vesper-vpn-1.1.0-linux-x86_64.AppImage
+./vesper-vpn-1.1.0-linux-x86_64.AppImage
+```
+
+If FUSE is unavailable, add `--appimage-extract-and-run` to the launch command.
+
+#### Portable desktop tarball (GUI, x86_64)
+
+Download the [desktop tarball](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-vpn-1.1.0-linux-x86_64.tar.gz) and run
+
+```sh
+tar -xf vesper-vpn-1.1.0-linux-x86_64.tar.gz
+./vesper-vpn-1.1.0-linux-x86_64/vesper-vpn
+```
+
+#### Portable CLI tarball
+
+This requires Python 3 and the `cryptography` module. Download the [CLI tarball](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-cli-1.1.0-linux.tar.gz). Keep its files together and link the launcher into your personal bin directory.
+
+```sh
+mkdir -p "$HOME/.local/opt" "$HOME/.local/bin"
+tar -xf vesper-cli-1.1.0-linux.tar.gz -C "$HOME/.local/opt"
+ln -s "$HOME/.local/opt/vesper-cli-1.1.0-linux/vspr" "$HOME/.local/bin/vspr"
+export PATH="$HOME/.local/bin:$PATH"
+vspr doctor
+```
+
+If your shell doesn't already include `~/.local/bin` on its PATH, add the export line to your shell startup file. If the link already exists, check `command -v vspr` before replacing it.
+
+### Native Package Installation
+
+**Download `vesper-core` alongside your preferred DEB or RPM client.** If you install both clients, they share one copy of the core.
+
+#### Ubuntu 24.04 LTS
 
 Install [sing-box for amd64](https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box_1.14.12_linux_amd64.deb) if you don't already have a compatible 1.14.x build. Download the [core DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core_1.1.0_all.deb) once for either client.
 
@@ -66,7 +108,7 @@ sudo apt install --no-install-recommends ./vesper-core_1.1.0_all.deb ./vesper-cl
 vspr doctor
 ```
 
-### Debian 13
+#### Debian 13
 
 Install [sing-box for amd64](https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box_1.14.12_linux_amd64.deb) if needed. Download the [core DEB](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core_1.1.0_all.deb) for either client.
 
@@ -88,7 +130,7 @@ sudo apt install --no-install-recommends ./vesper-core_1.1.0_all.deb ./vesper-cl
 vspr doctor
 ```
 
-### Fedora 44
+#### Fedora 44
 
 Install [sing-box for x86_64](https://github.com/SagerNet/sing-box/releases/download/v1.14.12/sing-box_1.14.12_linux_x86_64.rpm) if needed. Download the [core RPM](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-core-1.1.0-1.noarch.rpm) for either client.
 
@@ -112,38 +154,19 @@ vspr doctor
 
 ### Arch Linux and CachyOS
 
-Both portable clients include the Vesper core. If sing-box is missing, install it with pacman.
+If sing-box is missing, install it with pacman.
 
 ```sh
 sudo pacman -S --needed sing-box
 ```
 
-**GUI** · Download the [x86_64 AppImage](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-vpn-1.1.0-linux-x86_64.AppImage), then run
-
-```sh
-chmod +x vesper-vpn-1.1.0-linux-x86_64.AppImage
-./vesper-vpn-1.1.0-linux-x86_64.AppImage
-```
-
-If FUSE is unavailable, add `--appimage-extract-and-run` to the launch command. Alternatively, download the [desktop tarball](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-vpn-1.1.0-linux-x86_64.tar.gz) and run
-
-```sh
-tar -xf vesper-vpn-1.1.0-linux-x86_64.tar.gz
-./vesper-vpn-1.1.0-linux-x86_64/vesper-vpn
-```
-
-**CLI** · Download the [CLI tarball](https://github.com/SKAND9337/VesperVPN-linux/releases/download/v1.1.0/vesper-cli-1.1.0-linux.tar.gz). Keep its files together and link the launcher into your personal bin directory.
+For the CLI, install Python and cryptography if missing.
 
 ```sh
 sudo pacman -S --needed python python-cryptography
-mkdir -p "$HOME/.local/opt" "$HOME/.local/bin"
-tar -xf vesper-cli-1.1.0-linux.tar.gz -C "$HOME/.local/opt"
-ln -s "$HOME/.local/opt/vesper-cli-1.1.0-linux/vspr" "$HOME/.local/bin/vspr"
-export PATH="$HOME/.local/bin:$PATH"
-vspr doctor
 ```
 
-If your shell doesn't already include `~/.local/bin` on its PATH, add the export line to your shell startup file. If the link already exists, check `command -v vspr` before replacing it.
+Then follow [Universal Linux Installation](#universal-linux-installation) for the AppImage, desktop tarball or CLI tarball.
 
 ### Start your first connection
 
