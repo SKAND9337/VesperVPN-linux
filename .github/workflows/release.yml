@@ -2,7 +2,7 @@ name: Linux packages
 on:
   pull_request:
   push:
-    tags: ['v*']
+    branches: ['release/v1.0.0']
   workflow_dispatch:
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
           curl -fLsS --retry 3 https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 -o "$RUNNER_TEMP/runtime"
       - name: Build four formats
         run: |
-          version=0.0.0
+          version=1.0.0
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then version=${GITHUB_REF_NAME#v}; fi
           packaging/build-native.sh "$version" deb
           packaging/build-native.sh "$version" rpm
@@ -55,7 +55,7 @@ jobs:
           IMAGE: ${{ matrix.image }}
         run: docker run --rm -v "$PWD:/repo:ro" -w /repo "$IMAGE" bash packaging/test-install.sh
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/release/v1.0.0'
     needs: install-test
     runs-on: ubuntu-24.04
     permissions:
@@ -68,4 +68,4 @@ jobs:
       - name: Publish verified assets
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        run: gh release create v1.0.0 dist/* --repo "$GITHUB_REPOSITORY" --target 370a4ccb43e43e0563728a5cd893e489c05285cd --title "Vesper VPN for Linux 1.0.0" --notes "GTK desktop VPN and local proxy for Fedora, Debian, Ubuntu, and Arch-based Linux. Download the DEB for Debian/Ubuntu, RPM for Fedora, or the x86-64 AppImage or tarball. All formats use the host sing-box installation. See the README for setup and verify downloads with SHA256SUMS."
