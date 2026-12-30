@@ -6,13 +6,13 @@
 
 <p align="center">A Linux VPN and HTTP/SOCKS5 proxy client with a GTK desktop app and a standalone command-line interface.</p>
 
-Install the desktop app, the **[vspr CLI](#terminal-client-v110)**, or both.
-Start a connection in one and manage it from the other. Closing the window
-or terminal keeps the session running. To stop it, use the power button or
-run `vspr disconnect`.
+Install the desktop app, the CLI, or both.
+Start and manage the connection from one, or both. Closing the window
+or terminal keeps the session running. To stop it, use the disconnect button or
+CLI command.
 
 This independent Linux fork of [Vesper](https://github.com/HM-dev3/Vesper)
-verifies Vesper’s signed server directory and uses the host’s sing-box
+verifies Vesper’s signed server directory and uses the host’s `sing-box`
 installation. Choose a system-wide TUN connection or a local proxy for
 individual apps. The CLI works without GTK or a display.
 
